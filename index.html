@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Jifly Capture</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="picker">
+    <div id="hint" class="hint">Drag to choose an area · Esc to cancel</div>
+    <div id="box" class="box" hidden></div>
+    <div id="actions" class="actions" hidden>
+      <span id="size" class="size"></span>
+      <button id="redo" type="button" class="button">Redo</button>
+      <button id="record" type="button" class="button button-record">
+        <span class="dot"></span>Record
+      </button>
+    </div>
+    <script type="module" src="/src/picker.ts"></script>
+  </body>
+</html>

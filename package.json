@@ -1,0 +1,25 @@
+{
+  "name": "jifly-capture",
+  "private": true,
+  "version": "0.1.1",
+  "type": "module",
+  "description": "Jifly Capture: record an area of your screen and turn it into a GIF on jifly.app",
+  "license": "MIT",
+  "packageManager": "pnpm@8.11.0",
+  "scripts": {
+    "dev": "tauri dev",
+    "app": "tauri build",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "typescript": "~5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.5"
+  }
+}

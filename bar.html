@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Jifly Capture</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="bar">
+    <div class="bar-inner" data-tauri-drag-region>
+      <span class="dot" id="dot"></span>
+      <span id="status" class="status">0:00 / 0:20</span>
+      <button id="stop" type="button" class="button button-record">Stop</button>
+      <button id="close" type="button" class="button" hidden>Close</button>
+    </div>
+    <script type="module" src="/src/bar.ts"></script>
+  </body>
+</html>
