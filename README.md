@@ -47,4 +47,5 @@ Built with [Tauri 2](https://tauri.app) and
 
 ## License
 
-[MIT](LICENSE)
+The code is [MIT](LICENSE). The Jifly name and logo aren't covered by the license: please don't
+use them for your own versions.
