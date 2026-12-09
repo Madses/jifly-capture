@@ -122,11 +122,24 @@ fn bar_position(screen: &Screen, area: (u32, u32, u32, u32)) -> PhysicalPosition
 fn hide_from_capture(window: &WebviewWindow) -> bool {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{
-        SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
+        SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE,
     };
-    window.hwnd().is_ok_and(|hwnd| {
-        unsafe { SetWindowDisplayAffinity(HWND(hwnd.0), WDA_EXCLUDEFROMCAPTURE) }.is_ok()
+    window.hwnd().is_ok_and(|hwnd| unsafe {
+        // Set fresh each recording: a window shown again while still left out can come out as
+        // a black sheet over everything on Windows 10 (the second recording was black).
+        let _ = SetWindowDisplayAffinity(HWND(hwnd.0), WDA_NONE);
+        SetWindowDisplayAffinity(HWND(hwnd.0), WDA_EXCLUDEFROMCAPTURE).is_ok()
     })
+}
+
+/// Undoes `hide_from_capture` once a window is put away.
+#[cfg(windows)]
+fn show_in_capture(window: &WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{SetWindowDisplayAffinity, WDA_NONE};
+    if let Ok(hwnd) = window.hwnd() {
+        let _ = unsafe { SetWindowDisplayAffinity(HWND(hwnd.0), WDA_NONE) };
+    }
 }
 
 /// Takes the picker off the screen and makes it clickable again for next time.
@@ -134,6 +147,8 @@ fn close_picker(app: &AppHandle) {
     if let Ok(picker) = window(app, "picker") {
         let _ = picker.hide();
         let _ = picker.set_ignore_cursor_events(false);
+        #[cfg(windows)]
+        show_in_capture(&picker);
     }
 }
 
@@ -213,7 +228,9 @@ async fn stop_recording(app: AppHandle) -> Result<(), String> {
     .await
     .map_err(err)??;
     app.opener().open_url(link, None::<&str>).map_err(err)?;
-    window(&app, "bar")?.hide().map_err(err)?;
+    let bar = window(&app, "bar")?;
+    bar.hide().map_err(err)?;
+    show_in_capture(&bar);
     Ok(())
 }
 
