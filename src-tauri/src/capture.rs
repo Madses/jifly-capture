@@ -31,6 +31,25 @@ const BITRATE: u32 = 6_000_000;
 /// Longest recording; the record bar stops at 20 s, this is the safety net.
 pub const MAX_RECORDING: Duration = Duration::from_secs(21);
 
+/// Pixels no brighter than this (of 255) are black. Dark themes are brighter than this; video that
+/// Windows keeps out of recordings (protected films, some YouTube videos) is exactly 0.
+const BLACK: u8 = 4;
+/// Where the last black recording is kept, to see what went wrong.
+pub const BLACK_COPY: &str = "jifly-capture-black.mp4";
+
+/// Whether these BGRA pixels show anything besides the mouse pointer: at least 1 in 25 pixels
+/// isn't black. Every 7th pixel is enough to tell.
+fn shows_something(pixels: &[u8]) -> bool {
+    let (mut seen, mut lit) = (0usize, 0usize);
+    for p in pixels.chunks_exact(4).step_by(7) {
+        seen += 1;
+        if p[0] > BLACK || p[1] > BLACK || p[2] > BLACK {
+            lit += 1;
+        }
+    }
+    lit * 25 > seen
+}
+
 /// An area of a screen, in that screen's pixels.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 pub struct Area {
@@ -68,6 +87,8 @@ struct Recorder {
     last_sent: Option<Duration>,
     last_frame: Vec<u8>,
     scratch: Vec<u8>,
+    /// A frame so far showed something; if none did, the recording came out black.
+    seen: bool,
 }
 
 /// Windows wants the rows bottom to top.
@@ -123,6 +144,7 @@ impl GraphicsCaptureApiHandler for Recorder {
             last_sent: None,
             last_frame: Vec::new(),
             scratch: Vec::new(),
+            seen: false,
         })
     }
 
@@ -150,6 +172,9 @@ impl GraphicsCaptureApiHandler for Recorder {
         let buffer =
             frame.buffer_crop(area.x, area.y, area.x + area.width, area.y + area.height)?;
         let pixels = buffer.as_nopadding_buffer(&mut self.scratch);
+        if !self.seen && shows_something(pixels) {
+            self.seen = true;
+        }
         flip_rows(pixels, area.width, &mut self.last_frame);
         if let Some(encoder) = self.encoder.as_mut() {
             encoder.send_frame_buffer(&self.last_frame, ticks(at))?;
@@ -240,6 +265,13 @@ impl Recording {
             return Err("Nothing was recorded. Please try again.".into());
         }
         recorder.finish()?;
+        if !recorder.seen {
+            eprintln!("[capture] the recording came out black");
+            // Kept (the last one only) to see what happened; the upload never gets it.
+            let copy = std::env::temp_dir().join(BLACK_COPY);
+            let _ = std::fs::rename(&self.path, &copy);
+            return Err("Came out black. Some videos can't be recorded.".into());
+        }
         Ok(self.path)
     }
 }
@@ -298,6 +330,18 @@ mod tests {
         let mut out = Vec::new();
         flip_rows(&pixels, 1, &mut out);
         assert_eq!(out, [3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1]);
+    }
+
+    #[test]
+    fn black_is_told_apart_from_a_dark_screen() {
+        let pixel = |v: u8| [v, v, v, 255];
+        assert!(!shows_something(&pixel(0).repeat(700)));
+        // Black video with the mouse pointer on it.
+        let mut pointer = pixel(0).repeat(700);
+        pointer[..4 * 14].copy_from_slice(&pixel(255).repeat(14));
+        assert!(!shows_something(&pointer));
+        // A dark theme.
+        assert!(shows_something(&pixel(12).repeat(700)));
     }
 
     #[test]

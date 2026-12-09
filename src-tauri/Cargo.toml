@@ -1,6 +1,6 @@
 [package]
 name = "jifly-capture"
-version = "0.1.1"
+version = "0.1.2"
 description = "Jifly Capture: record an area of the screen and continue in the editor"
 edition = "2021"
 license = "MIT"
